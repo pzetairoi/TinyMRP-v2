@@ -49,6 +49,10 @@ class AppSettings(Document):
     timezone = StringField(default="")
     arena_file_link_base_url = StringField(default="")
     hardware_folders = ListField(StringField(), default=list)
+    # Legacy nonempty lists are already explicit. A separate marker preserves
+    # the historical default for old empty lists, but lets admins disable
+    # folder matching by deliberately saving an empty list.
+    hardware_folders_configured = BooleanField(default=False)
     flat_pattern_page_names = ListField(StringField(), default=list)
     upload_pack_max_zip_mb = IntField(default=1024)
     upload_pack_max_file_mb = IntField(default=1024)

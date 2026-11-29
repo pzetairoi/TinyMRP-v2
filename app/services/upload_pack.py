@@ -24,6 +24,7 @@ from app.models.extra_file import PartExtraFile
 from app.models.import_journal import ImportJournal
 from app.models.part import Part
 from app.services.attrs import normalize_record_attrs
+from app.services.app_settings import with_hardware_folder_snapshot
 from app.services.canonical_fields import (
     APPROVED_BY_FIELD_ID,
     APPROVED_DATE_FIELD_ID,
@@ -1257,6 +1258,7 @@ def _discovered_file_rows(
             }
         )
     return rows
+@with_hardware_folder_snapshot
 def build_import_plan(
     parsed_package: dict[str, Any],
     existing_state: dict[str, Any],
@@ -1975,6 +1977,7 @@ def _rollback_created_parts(
     )
 
 
+@with_hardware_folder_snapshot
 def execute_import_plan(
     plan: dict[str, Any],
     *,
@@ -2168,6 +2171,7 @@ def _changed_existing_pairs(plan: dict[str, Any]) -> list[tuple[str, str]]:
         for entry in plan["parts"]
         if entry["changed"] and entry["target_state"] != "new"
     ]
+@with_hardware_folder_snapshot
 def import_upload_pack(
     file_bytes: bytes,
     filename: str,

@@ -18,6 +18,7 @@ from app.services.field_config import get_field_config, resolve_part_field_value
 from app.services.filenames import build_output_name
 from app.services.part_norm import clean_rev as _clean_rev
 from app.services.app_settings import format_display_ts, get_display_dt, resolve_brand_logo_path
+from app.services.app_settings import with_hardware_folder_snapshot
 from app.services.insights import is_hardware
 from app.services.markup_documents import combine_markup_documents, markup_documents_for_pairs
 
@@ -2704,6 +2705,7 @@ def _index_pdf_standalone(
     return buf.getvalue()
 
 
+@with_hardware_folder_snapshot
 def build_docpack(opts: DocPackOptions) -> Tuple[str, bytes, str]:
     """Return (filename, bytes, mime). Currently returns a ZIP by default, unless only a single PDF binder is requested.
     """

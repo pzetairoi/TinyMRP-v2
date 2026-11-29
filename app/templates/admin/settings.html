@@ -36,9 +36,9 @@
   <div class="row g-3 mb-3">
     <div class="col-lg-6">
       <div class="card shadow-sm tm-card h-100"><div class="card-body">
-        {{ card_header("Hardware Classification", "Folder keywords that identify imported hardware parts.") }}
+        {{ card_header("Hardware Classification", "Exact directory names that identify imported hardware parts.") }}
         <textarea class="form-control form-control-sm" name="hardware_folders" rows="4" placeholder="hardware&#10;fasteners&#10;toolbox">{{ hardware_folders_text or '' }}</textarea>
-        <div class="form-text">One keyword per line. Matching is case-insensitive.</div>
+        <div class="form-text">One complete folder name per line. Case-insensitive; matches ancestor directories, never filenames. Clear the list to disable folder detection. Saved changes apply on the next request.</div>
       </div></div>
     </div>
     <div class="col-lg-6">
