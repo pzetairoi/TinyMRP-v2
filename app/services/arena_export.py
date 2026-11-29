@@ -23,6 +23,7 @@ from app.services.part_norm import clean_rev
 import re
 from flask import current_app, has_app_context
 from app.services.insights import HARDWARE_TERMS, PURCHASE_TERMS, is_hardware, normalized_processes as normalized_process_list
+from app.services.app_settings import with_hardware_folder_snapshot
 
 
 _ARENA_PROCUREMENT_HEADER = "procurement type"
@@ -162,6 +163,7 @@ def _write_csv(rows: Iterable[dict[str, Any]], headers: Sequence[str]) -> bytes:
     return sio.getvalue().encode("utf-8-sig")
 
 
+@with_hardware_folder_snapshot
 def build_arena_bom_csv(
     root_pn: str,
     root_rev: Optional[str],
@@ -391,6 +393,7 @@ def _best_file_candidates(pn: str, rev: str) -> dict[str, PartFile]:
     return {group: item[1] for group, item in best.items()}
 
 
+@with_hardware_folder_snapshot
 def build_arena_file_links_csv(
     root_pn: str,
     root_rev: Optional[str],

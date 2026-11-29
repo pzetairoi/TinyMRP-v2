@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import os
 import re
+from contextvars import ContextVar
 from datetime import datetime
+from functools import wraps
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import current_app, g, has_app_context, has_request_context
@@ -44,6 +46,54 @@ def get_app_settings(create: bool = True) -> Optional[AppSettings]:
     if settings is not None and has_request_context():
         g._tinymrp_app_settings = settings
     return settings
+
+
+def resolve_hardware_folders(settings: Optional[AppSettings] = None) -> tuple[str, ...]:
+    """Persisted admin settings win; app.config is only the startup fallback.
+
+    A nonempty legacy list is explicit too. Old empty lists keep the default
+    until the administrator saves the field, including an intentionally empty
+    list. No per-worker copy of the persisted value is needed.
+    """
+    if not has_app_context():
+        return ()
+    if settings is None:
+        settings = get_app_settings(create=False)
+    stored = getattr(settings, "hardware_folders", None) or []
+    if stored or getattr(settings, "hardware_folders_configured", False):
+        configured = stored
+    else:
+        configured = current_app.config.get("HARDWARE_FOLDERS") or []
+    if isinstance(configured, str):
+        configured = re.split(r"[,;\r\n]+", configured)
+    return tuple(dict.fromkeys(str(value).strip().casefold() for value in configured if str(value).strip()))
+
+
+# A bulk operation outside an HTTP request must not read MongoDB per part.
+# The ContextVar also gives planning and execution the same snapshot, even
+# if an admin saves new settings while a long operation is underway.
+_hardware_folder_snapshot: ContextVar[Optional[tuple[str, ...]]] = ContextVar(
+    "hardware_folder_snapshot", default=None
+)
+
+
+def active_hardware_folders() -> tuple[str, ...]:
+    snapshot = _hardware_folder_snapshot.get()
+    return snapshot if snapshot is not None else resolve_hardware_folders()
+
+
+def with_hardware_folder_snapshot(func):
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        if _hardware_folder_snapshot.get() is not None or not has_app_context():
+            return func(*args, **kwargs)
+        token = _hardware_folder_snapshot.set(resolve_hardware_folders())
+        try:
+            return func(*args, **kwargs)
+        finally:
+            _hardware_folder_snapshot.reset(token)
+
+    return wrapped
 
 
 def branding_root() -> Tuple[str, str]:

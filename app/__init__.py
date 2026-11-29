@@ -127,7 +127,7 @@ def create_app(config_object=None):
     from app.services.processmeta import load_process_meta
     app.config["PROCESS_META"] = load_process_meta()
 
-    # Hardware folder keywords (legacy fastener/library folders)
+    # Hardware folder defaults only. The persisted settings are resolved per request/operation.
     default_hw_folders = [
         "toolbox",
         "fasteners",
@@ -434,10 +434,6 @@ def create_app(config_object=None):
             if primary_url:
                 app.config["FILES_URL_PREFIX"] = primary_url
                 app.config["FILE_ROOT_HTTP"] = primary_url
-        if settings and getattr(settings, "hardware_folders", None):
-            hw_tokens = [str(x).strip().lower() for x in (settings.hardware_folders or []) if str(x).strip()]
-            if hw_tokens:
-                app.config["HARDWARE_FOLDERS"] = hw_tokens
         if settings and getattr(settings, "flat_pattern_page_names", None):
             fp_tokens = [str(x).strip().lower() for x in (settings.flat_pattern_page_names or []) if str(x).strip()]
             if fp_tokens:

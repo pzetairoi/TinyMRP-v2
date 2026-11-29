@@ -19,7 +19,7 @@ from ..models.supplier import Supplier
 from ..models.customer import Customer
 from ..models.api_token import ApiToken
 from ..models.user_settings import UserSettings
-from app.services.app_settings import branding_root, get_app_settings
+from app.services.app_settings import branding_root, get_app_settings, resolve_hardware_folders
 from app.services.password_policy import validate_admin_password
 from app.services.api_tokens import revoke_user_tokens
 from app.services.session_lifecycle import revoke_user_sessions
@@ -250,8 +250,10 @@ def admin_settings():
             flash("Invalid timezone submitted. Reverted to UTC.", "error")
         settings.timezone = timezone_name
 
-        hw_raw = request.form.get("hardware_folders") or ""
-        settings.hardware_folders = _parse_hw_folders(hw_raw)
+        if "hardware_folders" in request.form:
+            hw_raw = request.form.get("hardware_folders") or ""
+            settings.hardware_folders = _parse_hw_folders(hw_raw)
+            settings.hardware_folders_configured = True
 
         fp_raw = request.form.get("flat_pattern_page_names") or ""
         settings.flat_pattern_page_names = _parse_flat_pattern_names(fp_raw)
@@ -347,7 +349,6 @@ def admin_settings():
         try:
             current_app.config["APP_TIMEZONE"] = timezone_name
             current_app.config["DEFAULT_TIMEZONE"] = timezone_name
-            current_app.config["HARDWARE_FOLDERS"] = settings.hardware_folders or []
             current_app.config["FLAT_PATTERN_PAGE_NAMES"] = settings.flat_pattern_page_names or []
             current_app.config["UPLOAD_PACK_MAX_ZIP_MB"] = settings.upload_pack_max_zip_mb or 0
             current_app.config["UPLOAD_PACK_MAX_FILE_MB"] = settings.upload_pack_max_file_mb or 0
@@ -422,7 +423,7 @@ def admin_settings():
             if os.path.isfile(os.path.join(image_root, name)) and name.lower().endswith((".svg", ".png"))
         ]
     ) if os.path.isdir(image_root) else []
-    hw_display = "\n".join(settings.hardware_folders or [])
+    hw_display = "\n".join(resolve_hardware_folders(settings))
     fp_display = "\n".join(settings.flat_pattern_page_names or [])
     return render_template(
         "admin/settings.html",

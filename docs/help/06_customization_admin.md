@@ -29,11 +29,15 @@ Main admin modules:
 
 ### Hardware classification
 
-- Folder keywords that make a part hardware: a part whose file path contains
-  one is hardware whatever process its file carries. The defaults are
+- Enter one complete directory name per line. A part is hardware if any
+  directory in its CAD file path matches a configured name exactly
+  (case-insensitive), regardless of its CAD process. The defaults are
   `toolbox`, `fasteners`, `fastener` and `hardware`.
-- Case-insensitive and matched anywhere in the path, so keep keywords specific:
-  `screws` would also catch a `lead screws` folder.
+- Filenames, part numbers and partial directory names never count. For example,
+  `13` matches a directory called `13`, not `130` or `PRB-00013.sldprt`.
+  `screws` does not match `lead screws`; add that name separately if needed.
+- Saved settings take effect for all workers on their next request without a
+  restart. Save an empty list to disable folder-based detection.
 - A part is also hardware when its process is *hardware* or *fasteners*. Its
   category plays no part.
 - Doc packs, the dashboard and the Arena exports read the keywords as they

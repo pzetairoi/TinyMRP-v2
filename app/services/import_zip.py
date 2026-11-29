@@ -2,10 +2,12 @@ from __future__ import annotations
 import ast
 import json
 import math
+import ntpath
 import re
 from collections import defaultdict
 from typing import Any, Iterable
 from flask import current_app, has_app_context
+from app.services.app_settings import active_hardware_folders
 from app.services.part_norm import clean_pn, clean_qty, clean_rev
 from app.services.processmeta import normalize_processes
 def _base_pn(value: object) -> str:
@@ -88,31 +90,32 @@ def _attr_ci_value(attrs: dict[str, Any], key: str) -> list[str]:
         for item in (value if isinstance(value, (list, tuple)) else [value])
     ]
 def _hardware_folder_tokens() -> list[str]:
-    configured = current_app.config.get("HARDWARE_FOLDERS") or [] if has_app_context() else []
-    values = re.split(r"[;,]", configured) if isinstance(configured, str) else configured
-    tokens: list[str] = []
-    for value in values:
-        for chunk in re.split(r"[^A-Za-z0-9]+", str(value or "").casefold()):
-            if chunk:
-                tokens.extend(
-                    candidate
-                    for candidate in (
-                        chunk,
-                        chunk[:-3] + "y" if chunk.endswith("ies") else "",
-                        chunk[:-2] if chunk.endswith("es") else "",
-                        chunk[:-1] if chunk.endswith("s") else "",
-                    )
-                    if candidate
-                )
-    return list(dict.fromkeys(tokens))
+    # Keep configured folder names whole; no numeric tokens or word stemming.
+    return list(active_hardware_folders())
+
+
+def _directory_components(value: str, *, directory_only: bool) -> set[str]:
+    raw = value.strip()
+    if not raw:
+        return set()
+    # ntpath works with both Windows and POSIX separators on every host.
+    # Strip the drive/UNC root and normalize "." and ".." without filesystem IO.
+    _, tail = ntpath.splitdrive(ntpath.normpath(raw))
+    components = [part.casefold() for part in re.split(r"[\\/]+", tail) if part not in ("", ".", "..")]
+    if not directory_only and not raw.endswith(("/", "\\")):
+        components = components[:-1]  # file/path attributes include the filename
+    return set(components)
+
+
 def _is_hardware_by_folder(attrs: dict[str, Any]) -> bool:
-    path = " ".join(
-        value
-        for key in ("folder", "file", "filepath", "path", "nativepath", "native_file", "file_path")
-        for value in _attr_ci_value(attrs, key)
-    ).casefold()
-    words = re.split(r"[^a-z0-9]+", path)
-    return any(token in path or any(token in word for word in words) for token in _hardware_folder_tokens())
+    configured = set(_hardware_folder_tokens())
+    if not configured:
+        return False
+    for key in ("folder", "file", "filepath", "path", "nativepath", "native_file", "file_path"):
+        for value in _attr_ci_value(attrs, key):
+            if configured.intersection(_directory_components(value, directory_only=(key == "folder"))):
+                return True
+    return False
 def _is_hardware_by_process(attrs: dict[str, Any]) -> bool:
     return "hardware" in normalize_processes(
         attrs or {},

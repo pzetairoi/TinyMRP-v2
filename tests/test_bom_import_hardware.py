@@ -63,7 +63,7 @@ def _make_zip_with_bom(flat_txt: str, tree_txt: str) -> bytes:
 def test_import_bom_flags_hardware_from_folder(app):
     app.config["HARDWARE_FOLDERS"] = ["FASTENERS"]
     flat_rows = [
-        {"partnumber": "BOLT-1", "revision": "", "description": "Bolt", "folder": r"C:\CAD\FastenerLib\bolts", "process": "purchase"},
+        {"partnumber": "BOLT-1", "revision": "", "description": "Bolt", "folder": r"C:\CAD\Fasteners\bolts", "process": "purchase"},
         {"partnumber": "PLATE-1", "revision": "A", "description": "Plate", "folder": r"C:\CAD\\plates", "process": "lasercut"},
         {"partnumber": "RIVET-1", "revision": "", "description": "Rivet", "process": "fasteners"},
     ]
@@ -520,3 +520,17 @@ def test_part_outside_a_hardware_folder_still_takes_the_pack_process(app):
         part = Part.objects(part_number="JOB-BOLT").first()
         assert part.processes == ["purchase"]
         assert part.attrs.get("process") == "Purchase"
+
+
+@pytest.mark.parametrize("pn", ["TEST-00012", "TEST-00013", "TEST-00130", "TEST-00014"])
+def test_numeric_folder_keyword_never_overrides_a_part_number(app, pn):
+    app.config["HARDWARE_FOLDERS"] = ["13"]
+    with app.app_context():
+        pack = _fastener_pack(pn, "D:/Projects/Parts", process="machine", process2="zinc")
+        row = _process_row(_run(pack, dry_run=True, data_mode="fill_blanks"), pn)
+        assert (row["after"], row["action"]) == ("machine, zinc", "add")
+        _run(pack, data_mode="fill_blanks")
+        part = Part.objects(part_number=pn).first()
+        assert part.processes == ["machine", "zinc"]
+        assert part.attrs.get("process") == "machine"
+        assert part.attrs.get("process2") == "zinc"

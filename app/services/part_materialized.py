@@ -5,6 +5,7 @@ from typing import Any, Dict, Iterable, Optional
 from app.models.artifact import PartFile
 from app.models.part import Part
 from app.services.attrs import harvest_part_attrs
+from app.services.app_settings import with_hardware_folder_snapshot
 from app.services.canonical_fields import sync_part_canonical_fields
 from app.services.field_config import get_field_config, materialized_field_ids, resolve_part_field_values
 from app.services.filescan import datasheet_attr_present
@@ -184,6 +185,7 @@ def sync_part_materialized_fields(
     return changed
 
 
+@with_hardware_folder_snapshot
 def sync_materialized_fields_for_pairs(
     pairs: Iterable[tuple[str, str]],
     *,
@@ -215,6 +217,7 @@ def sync_materialized_fields_for_pairs(
     return {"scanned": scanned, "updated": updated}
 
 
+@with_hardware_folder_snapshot
 def rebuild_part_materialized_fields(*, config: Optional[dict[str, Any]] = None) -> dict[str, int]:
     config = config or get_field_config()
     report = {"scanned": 0, "updated": 0, "errors": 0}
